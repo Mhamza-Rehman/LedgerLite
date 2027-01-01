@@ -4,7 +4,8 @@ namespace LedgerLite.Core;
 
 public class PostgresWallet(string connectionString)
 {
-    private readonly NpgsqlDataSource _db = NpgsqlDataSource.Create(connectionString);
+    private readonly NpgsqlDataSource _db = NpgsqlDataSource.Create(
+    new NpgsqlConnectionStringBuilder(connectionString) { MaxPoolSize = 20 }.ConnectionString);
 
     public Result Handle(WalletCommand command)
     {

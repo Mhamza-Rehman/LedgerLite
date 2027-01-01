@@ -59,4 +59,21 @@ public class DatabaseTests
         Assert.True(timer.Elapsed.TotalMilliseconds < 20);
         Assert.Equal(100_000, balance);
     }
+
+
+        [Fact]
+    public void Same_request_sent_50_times_runs_once()
+    {
+        var command = new Deposit(Guid.NewGuid(), Guid.NewGuid(), 500);
+        var results = new Result[50];
+
+        var threads = Enumerable.Range(0, 50)
+            .Select(i => new Thread(() => results[i] = _wallet.Handle(command)))
+            .ToList();
+        threads.ForEach(t => t.Start());
+        threads.ForEach(t => t.Join());
+
+        Assert.Equal(1, results.Count(r => r == Result.Done));
+        Assert.Equal(500, _wallet.GetBalance(command.AccountId));
+    }
 }

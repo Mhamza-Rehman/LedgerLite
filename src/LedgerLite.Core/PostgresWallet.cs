@@ -31,8 +31,8 @@ public class PostgresWallet(string connectionString)
             ("r", e.RequestId), ("type", e.GetType().Name), ("from", from),
             ("to", to), ("amount", amount), ("at", e.OccurredAt)).ExecuteNonQuery();
 
-        if (from is Guid f) Change(conn, f, -amount);
-        if (to is Guid t2) Change(conn, t2, amount);
+        IEventObserver observer = new DbProjection(conn);
+        observer.On(e);
 
         tx.Commit();
         return Result.Done;
@@ -63,7 +63,7 @@ public class PostgresWallet(string connectionString)
         tx.Commit();
     }
 
-    private static void Change(NpgsqlConnection conn, Guid id, long amount)
+    internal static void Change(NpgsqlConnection conn, Guid id, long amount)
     {
         Sql(conn, "INSERT INTO balances VALUES (@id, 0) ON CONFLICT DO NOTHING",
             ("id", id)).ExecuteNonQuery();
@@ -86,4 +86,21 @@ internal class DbBalances(NpgsqlConnection conn) : IBalances
     public long Get(Guid id) =>
         PostgresWallet.Sql(conn, "SELECT balance FROM balances WHERE account_id = @id", ("id", id))
             .ExecuteScalar() as long? ?? 0;
+}
+
+
+internal class DbProjection(NpgsqlConnection conn) : IEventObserver
+{
+    public void On(WalletEvent e)
+    {
+        switch (e)
+        {
+            case MoneyDeposited d: PostgresWallet.Change(conn, d.AccountId, d.Amount); break;
+            case MoneyWithdrawn w: PostgresWallet.Change(conn, w.AccountId, -w.Amount); break;
+            case MoneyTransferred t:
+                PostgresWallet.Change(conn, t.FromId, -t.Amount);
+                PostgresWallet.Change(conn, t.ToId, t.Amount);
+                break;
+        }
+    }
 }

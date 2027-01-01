@@ -1,5 +1,5 @@
 # LedgerLite
-A digital wallet API in C# using Event Sourcing with CQRS. Amounts are in paisa.
+A digital wallet API in C# using Event Sourcing with CQRS. Amounts are in rupees.
 
 ## Requirements
 Users can deposit, withdraw, transfer and check balances.
